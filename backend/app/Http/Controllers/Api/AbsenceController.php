@@ -1,0 +1,125 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\Absence;
+use Illuminate\Http\Request;
+
+class AbsenceController extends Controller
+{
+    public function index()
+    {
+        return Absence::with('user')->get();
+    }
+
+    public function justify(Request $request)
+    {
+        $absence = Absence::findOrFail(
+            $request->absence_id
+        );
+
+        $filePath = null;
+
+        if ($request->hasFile('document')) {
+
+            $filePath = $request
+                ->file('document')
+                ->store(
+                    'justifications',
+                    'public'
+                );
+        }
+
+        $absence->update([
+            'status' => 'en_attente',
+            'reason' => $request->reason,
+            'justification_file' => $filePath
+        ]);
+
+        return response()->json([
+            'message' => 'Justification envoyée'
+        ]);
+    }
+
+   public function employeeAbsences($userId)
+{
+    return Absence::where(
+        'user_id',
+        $userId
+    )
+    ->orderByDesc('date')
+    ->get();
+}
+
+    public function approve($id)
+    {
+        $absence = Absence::findOrFail($id);
+
+        $absence->update([
+            'status' => 'justifiee'
+        ]);
+
+        return response()->json([
+            'message' => 'Absence justifiée'
+        ]);
+    }
+
+    public function convertToLeave($id)
+    {
+        $absence = Absence::findOrFail($id);
+
+        if ($absence->status === 'conge') {
+
+            return response()->json([
+                'message' => 'Cette absence est déjà transformée en congé'
+            ], 400);
+        }
+
+        $user = $absence->user;
+
+        if ($user->leave_balance <= 0) {
+
+            return response()->json([
+                'message' => 'Solde de congé insuffisant'
+            ], 400);
+        }
+
+        $user->decrement('leave_balance');
+
+        $absence->update([
+            'status' => 'conge'
+        ]);
+
+        return response()->json([
+            'message' => 'Transformée en congé',
+            'remaining_leave_days' => $user->fresh()->leave_balance
+        ]);
+    }
+    
+    public function reject($id)
+{
+    $absence = Absence::findOrFail($id);
+
+    $absence->update([
+        'status' => 'non_justifiee'
+    ]);
+
+    return response()->json([
+        'message' => 'Justification refusée'
+    ]);
+}
+
+    public function convertToMissingHours($id)
+    {
+        $absence = Absence::findOrFail($id);
+
+        $absence->update([
+            'status' => 'heures_manquantes'
+        ]);
+
+        return response()->json([
+            'message' => 'Transformée en heures manquantes'
+        ]);
+    }
+}
