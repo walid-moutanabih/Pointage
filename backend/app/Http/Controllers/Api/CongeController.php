@@ -5,18 +5,29 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\Conge;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 
 
 class CongeController extends Controller
 {
   public function store(Request $request)
 {
+    $data = $request->validate([
+        'date_debut' => 'required|date_format:Y-m-d|after_or_equal:today',
+        'date_fin' => 'required|date_format:Y-m-d|after_or_equal:date_debut',
+        'type' => 'required|in:annuel,maladie,maternite,exceptionnel',
+    ], [
+        'date_debut.after_or_equal' => 'Impossible de demander un congé dans une date passée',
+        'date_fin.after_or_equal' => 'La date de fin doit être supérieure à la date de début',
+        'type.in' => 'Type de congé invalide',
+    ]);
+
+    // The employee comes from the login token, not from the request
     $conge = Conge::create([
-        'user_id' => $request->user_id,
-        'date_debut' => $request->date_debut,
-        'date_fin' => $request->date_fin,
-        'type' => $request->type,
-        'statut' => 'en_attente'
+        ...$data,
+        'user_id' => $request->user()->id,
+        'statut' => 'en_attente',
     ]);
 
     return response()->json($conge);
@@ -36,67 +47,61 @@ public function employeeConges($userId)
 
 public function validateConge($id)
 {
-    $conge = Conge::findOrFail($id);
+    // The transaction and the locks stop two clicks from deducting the days twice
+    return DB::transaction(function () use ($id) {
+        $conge = Conge::lockForUpdate()->findOrFail($id);
 
-    if ($conge->statut === 'valide') {
-
-        return response()->json([
-            'message' => 'Ce congé est déjà validé'
-        ], 400);
-    }
-
-    $user = $conge->user;
-
-    $days = \Carbon\Carbon::parse(
-        $conge->date_debut
-    )->diffInDays(
-        \Carbon\Carbon::parse(
-            $conge->date_fin
-        )
-    ) + 1;
-
-    if ($conge->type === 'annuel') {
-
-        if ($user->leave_balance < $days) {
-
+        if ($conge->statut !== 'en_attente') {
             return response()->json([
-                'message' => 'Solde de congé insuffisant'
+                'message' => 'Ce congé a déjà été traité'
             ], 400);
         }
 
-        $user->decrement(
-            'leave_balance',
-            $days
-        );
-    }
+        $user = $conge->user()->lockForUpdate()->first();
+        $days = $this->countDays($conge);
 
-    $conge->update([
-        'statut' => 'valide'
-    ]);
+        if ($conge->type === 'annuel') {
+            if ($user->leave_balance < $days) {
+                return response()->json([
+                    'message' => 'Solde de congé insuffisant'
+                ], 400);
+            }
 
-    return response()->json([
-        'message' => 'Congé validé',
-        'type' => $conge->type,
-        'days' => $days,
-        'remaining_leave_days' =>
-            $user->fresh()->leave_balance
-    ]);
+            $user->decrement('leave_balance', $days);
+        }
+
+        $conge->update(['statut' => 'valide']);
+
+        return response()->json([
+            'message' => 'Congé validé',
+            'type' => $conge->type,
+            'days' => $days,
+            'remaining_leave_days' => $user->fresh()->leave_balance
+        ]);
+    });
 }
 
 public function refuseConge($id)
 {
-    $conge = Conge::findOrFail($id);
+    return DB::transaction(function () use ($id) {
+        $conge = Conge::lockForUpdate()->findOrFail($id);
 
-    $conge->update([
-        'statut' => 'refuse'
-    ]);
+        // Cancelling an approved annual leave gives the days back
+        if ($conge->statut === 'valide' && $conge->type === 'annuel') {
+            $conge->user->increment('leave_balance', $this->countDays($conge));
+        }
 
-    return response()->json([
-        'message' => 'Congé refusé'
-    ]);
+        $conge->update(['statut' => 'refuse']);
+
+        return response()->json([
+            'message' => 'Congé refusé'
+        ]);
+    });
 }
 
-
-
-
+private function countDays(Conge $conge): int
+{
+    return (int) Carbon::parse($conge->date_debut)
+        ->diffInDays(Carbon::parse($conge->date_fin)) + 1;
+}
 }
