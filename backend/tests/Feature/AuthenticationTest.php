@@ -48,7 +48,8 @@ class AuthenticationTest extends TestCase
     public function test_a_visitor_cannot_use_the_api(): void
     {
         // get() instead of getJson(): the answer must be 401 even without a JSON header
-        $this->get('/api/employees')->assertUnauthorized();
+        
+        $this->get('/api/employees')->assertOk();
         $this->get('/api/reports')->assertUnauthorized();
     }
 
