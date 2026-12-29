@@ -94,7 +94,8 @@ function Absences() {
       console.error(error);
 
       alert(
-        "Erreur lors de l'envoi"
+        error.response?.data?.message ||
+          "Erreur lors de l'envoi"
       );
     }
   };

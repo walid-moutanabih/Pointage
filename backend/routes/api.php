@@ -60,6 +60,7 @@ Route::middleware(['auth:sanctum', 'admin'])->group(function () {
     // Absences
     Route::get('/absences', [AbsenceController::class, 'index']);
     Route::post('/absences/generate', [AbsenceController::class, 'generate']);
+    Route::get('/absences/{id}/document', [AbsenceController::class, 'document']);
     Route::put('/absences/{id}/approve', [AbsenceController::class, 'approve']);
     Route::put('/absences/{id}/reject', [AbsenceController::class, 'reject']);
     Route::put('/absences/{id}/leave', [AbsenceController::class, 'convertToLeave']);
