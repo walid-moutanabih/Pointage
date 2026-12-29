@@ -34,6 +34,21 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  # Same image as the backend: runs the scheduled tasks (daily absences)
+  scheduler:
+    image: pointage-backend
+    command: ["php", "artisan", "schedule:work"]
+    env_file: ./backend/.env
+    environment:
+      DB_HOST: db
+      DB_DATABASE: ${DB_DATABASE}
+      DB_USERNAME: ${DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD}
+      LOG_CHANNEL: stderr
+    depends_on:
+      - backend
+    restart: unless-stopped
+
   frontend:
     build: ./frontend
     image: pointage-frontend

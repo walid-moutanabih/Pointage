@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Absence;
+use App\Services\AbsenceGenerator;
 use Illuminate\Http\Request;
 
 class AbsenceController extends Controller
@@ -11,6 +12,14 @@ class AbsenceController extends Controller
     public function index()
     {
         return Absence::with('user')->get();
+    }
+
+    public function generate(AbsenceGenerator $generator)
+    {
+        return response()->json([
+            'message' => 'Absences générées',
+            'created' => $generator->generateForToday()
+        ]);
     }
 
     public function justify(Request $request)
