@@ -22,10 +22,6 @@ function Absences() {
   const [document, setDocument] =
     useState(null);
 
-  useEffect(() => {
-    loadAbsences();
-  }, []);
-
   const loadAbsences = async () => {
 
     try {
@@ -40,6 +36,10 @@ function Absences() {
       console.error(error);
     }
   };
+
+  useEffect(() => {
+    loadAbsences();
+  }, []);
 
   const submitJustification = async () => {
 

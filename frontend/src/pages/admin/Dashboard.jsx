@@ -28,10 +28,6 @@ function Dashboard() {
     not_pointed_today: 0,
   });
 
-  useEffect(() => {
-    loadDashboard();
-  }, []);
-
   const loadDashboard = async () => {
     try {
       const response = await api.get(
@@ -43,6 +39,10 @@ function Dashboard() {
       console.error(error);
     }
   };
+
+  useEffect(() => {
+    loadDashboard();
+  }, []);
 
   const chartData = {
     labels: [

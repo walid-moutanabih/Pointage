@@ -9,11 +9,6 @@ function Reports() {
   const [employeeId, setEmployeeId] = useState("");
   const [date, setDate] = useState("");
 
-  useEffect(() => {
-    loadEmployees();
-    generateReport();
-  }, []);
-
   const loadEmployees = async () => {
     try {
       const response = await api.get("/employees");
@@ -42,6 +37,11 @@ function Reports() {
       console.error(error);
     }
   };
+
+  useEffect(() => {
+    loadEmployees();
+    generateReport();
+  }, []);
 
  const exportPDF = () => {
   const doc = new jsPDF();
