@@ -11,12 +11,21 @@ class CongeController extends Controller
 {
   public function store(Request $request)
 {
+    $data = $request->validate([
+        'date_debut' => 'required|date_format:Y-m-d|after_or_equal:today',
+        'date_fin' => 'required|date_format:Y-m-d|after_or_equal:date_debut',
+        'type' => 'required|in:annuel,maladie,maternite,exceptionnel',
+    ], [
+        'date_debut.after_or_equal' => 'Impossible de demander un congé dans une date passée',
+        'date_fin.after_or_equal' => 'La date de fin doit être supérieure à la date de début',
+        'type.in' => 'Type de congé invalide',
+    ]);
+
+    // The employee comes from the login token, not from the request
     $conge = Conge::create([
-        'user_id' => $request->user_id,
-        'date_debut' => $request->date_debut,
-        'date_fin' => $request->date_fin,
-        'type' => $request->type,
-        'statut' => 'en_attente'
+        ...$data,
+        'user_id' => $request->user()->id,
+        'statut' => 'en_attente',
     ]);
 
     return response()->json($conge);
