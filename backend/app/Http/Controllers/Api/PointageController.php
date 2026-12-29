@@ -191,8 +191,12 @@ class PointageController extends Controller
         // The employee comes from the login token, not from the request
         $userId = $request->user()->id;
 
+        // Only today's scans count: a forgotten exit yesterday must not turn
+        // this morning's entry into an exit
         $lastPointage = Pointage::where('user_id', $userId)
-            ->latest()
+            ->whereDate('pointed_at', today())
+            ->latest('pointed_at')
+            ->latest('id')
             ->first();
 
         $type = $lastPointage?->type === 'entree' ? 'sortie' : 'entree';
