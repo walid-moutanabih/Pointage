@@ -5,12 +5,13 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Models\Pointage;
+use App\Services\WorkTimeService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 
 class ReportController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request, WorkTimeService $workTime)
     {
         $date = $request->date
             ? Carbon::parse($request->date)
@@ -55,37 +56,7 @@ class ReportController extends Controller
             )
             ->get();
 
-            $totalMinutes = 0;
-
-            for (
-                $i = 0;
-                $i < count($pointages);
-                $i += 2
-            ) {
-
-                if (
-                    !isset(
-                        $pointages[$i + 1]
-                    )
-                ) {
-                    break;
-                }
-
-                $entree = Carbon::parse(
-                    $pointages[$i]
-                    ->pointed_at
-                );
-
-                $sortie = Carbon::parse(
-                    $pointages[$i + 1]
-                    ->pointed_at
-                );
-
-                $totalMinutes +=
-                    $entree->diffInMinutes(
-                        $sortie
-                    );
-            }
+            $workedMinutes = $workTime->workedMinutes($pointages);
 
             $absence =
                 $pointages->count() === 0;
@@ -135,17 +106,13 @@ class ReportController extends Controller
                 }
             }
 
-            $missingMinutes =
-                max(
-                    0,
-                    480 - $totalMinutes
-                );
+            $missingMinutes = $workTime->missingMinutes($workedMinutes);
 
             $status =
                 $absence
                 ? 'Absent'
                 : (
-                    $totalMinutes >= 480
+                    $missingMinutes === 0
                     ? 'Complet'
                     : 'Heures manquantes'
                 );
@@ -169,16 +136,10 @@ class ReportController extends Controller
                     $lastExit,
 
                 'worked_hours' =>
-                    floor(
-                        $totalMinutes / 60
-                    ) . 'h' .
-                    ($totalMinutes % 60),
+                    $workTime->format($workedMinutes),
 
                 'missing_hours' =>
-                    floor(
-                        $missingMinutes / 60
-                    ) . 'h' .
-                    ($missingMinutes % 60),
+                    $workTime->format($missingMinutes),
 
                 'retard' =>
                     $retard,

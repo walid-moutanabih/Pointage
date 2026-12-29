@@ -7,12 +7,12 @@ use App\Models\User;
 use App\Models\Pointage;
 use App\Models\Conge;
 use App\Models\Absence;
-use Carbon\Carbon;
+use App\Services\WorkTimeService;
 
 class DashboardController extends Controller
 {
 
-public function employee($id)
+public function employee($id, WorkTimeService $workTime)
 {
     $user = User::findOrFail($id);
 
@@ -41,34 +41,8 @@ public function employee($id)
         $lastPointage &&
         $lastPointage->type === 'entree';
 
-    $totalMinutes = 0;
-
-    for (
-        $i = 0;
-        $i < count($todayPointages);
-        $i += 2
-    ) {
-
-        if (!isset($todayPointages[$i + 1])) {
-            break;
-        }
-
-        $entry = Carbon::parse(
-            $todayPointages[$i]->pointed_at
-        );
-
-        $exit = Carbon::parse(
-            $todayPointages[$i + 1]->pointed_at
-        );
-
-        $totalMinutes +=
-            $entry->diffInMinutes($exit);
-    }
-
-    $missingMinutes = max(
-        0,
-        480 - $totalMinutes
-    );
+    $workedMinutes = $workTime->workedMinutes($todayPointages);
+    $missingMinutes = $workTime->missingMinutes($workedMinutes);
 
     $totalAbsences = Absence::where(
         'user_id',
@@ -83,14 +57,10 @@ public function employee($id)
             $currentlyInside,
 
         'worked_today' =>
-            floor($totalMinutes / 60)
-            . "h" .
-            ($totalMinutes % 60),
+            $workTime->format($workedMinutes),
 
         'missing_today' =>
-            floor($missingMinutes / 60)
-            . "h" .
-            ($missingMinutes % 60),
+            $workTime->format($missingMinutes),
 
         'leave_balance' =>
             $user->leave_balance,
