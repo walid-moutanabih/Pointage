@@ -4,10 +4,6 @@ import api from "../../services/api";
 function AdminAbsences() {
   const [absences, setAbsences] = useState([]);
 
-  useEffect(() => {
-    loadAbsences();
-  }, []);
-
   const loadAbsences = async () => {
     try {
       const response = await api.get("/absences");
@@ -16,6 +12,10 @@ function AdminAbsences() {
       console.error(error);
     }
   };
+
+  useEffect(() => {
+    loadAbsences();
+  }, []);
 
   const approveAbsence = async (id) => {
     try {

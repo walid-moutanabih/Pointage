@@ -5,10 +5,6 @@ function Leaves() {
   const [leaves, setLeaves] = useState([]);
   const [search, setSearch] = useState("");
 
-  useEffect(() => {
-    fetchLeaves();
-  }, []);
-
   const fetchLeaves = async () => {
     try {
       const response = await api.get("/conges");
@@ -18,6 +14,10 @@ function Leaves() {
       console.error(error);
     }
   };
+
+  useEffect(() => {
+    fetchLeaves();
+  }, []);
 
   const validateLeave = async (id) => {
   try {

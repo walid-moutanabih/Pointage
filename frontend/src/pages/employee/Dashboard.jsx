@@ -19,10 +19,6 @@ function Dashboard() {
   const [stats, setStats] =
     useState(null);
 
-  useEffect(() => {
-    loadDashboard();
-  }, []);
-
   const loadDashboard = async () => {
     try {
       const response = await api.get(
@@ -34,6 +30,10 @@ function Dashboard() {
       console.error(error);
     }
   };
+
+  useEffect(() => {
+    loadDashboard();
+  }, []);
 
   if (!stats) {
     return (

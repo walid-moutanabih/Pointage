@@ -21,10 +21,6 @@ function Leaves() {
     return `${year}-${month}-${day}`;
   };
 
-  useEffect(() => {
-    fetchLeaves();
-  }, []);
-
   const fetchLeaves = async () => {
     try {
       const response = await api.get(
@@ -36,6 +32,10 @@ function Leaves() {
       console.error(error);
     }
   };
+
+  useEffect(() => {
+    fetchLeaves();
+  }, []);
    const [selectedDate, setSelectedDate] =
   useState(new Date());
 
