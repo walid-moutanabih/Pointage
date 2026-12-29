@@ -281,14 +281,4 @@ const linkStyle = {
   position: "relative",
 };
 
-// Add active state styles via JavaScript
-const linkStyleActive = {
-  ...linkStyle,
-  backgroundColor: "rgba(59, 130, 246, 0.15)",
-  color: "#60a5fa",
-};
-
-// You can use this in your links for active state
-// Example: style={location.pathname === '/admin' ? {...linkStyle, ...linkStyleActive} : linkStyle}
-
 export default AdminLayout;

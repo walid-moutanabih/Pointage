@@ -26,10 +26,6 @@ function Settings() {
   const [longitude, setLongitude] = useState("");
   const [radius, setRadius] = useState("");
 
-  useEffect(() => {
-    fetchSettings();
-  }, []);
-
   const fetchSettings = async () => {
     try {
       const response = await api.get("/settings");
@@ -44,6 +40,10 @@ function Settings() {
       console.error(error);
     }
   };
+
+  useEffect(() => {
+    fetchSettings();
+  }, []);
 
   const getCurrentLocation = () => {
     navigator.geolocation.getCurrentPosition(

@@ -4,7 +4,6 @@ import api from "../../services/api";
 function Employees() {
   const [employees, setEmployees] = useState([]);
   const [searchQuery, setSearchQuery] = useState("");
-  const [filteredEmployees, setFilteredEmployees] = useState([]);
 
   const [showModal, setShowModal] = useState(false);
   const [editingId, setEditingId] = useState(null);
@@ -13,24 +12,12 @@ function Employees() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
-  useEffect(() => {
-    fetchEmployees();
-  }, []);
-
-  useEffect(() => {
-    if (searchQuery === "") {
-      setFilteredEmployees(employees);
-    } else {
-      const query = searchQuery.toLowerCase();
-      setFilteredEmployees(
-        employees.filter(
-          (employee) =>
-            employee.name.toLowerCase().includes(query) ||
-            employee.email.toLowerCase().includes(query)
-        )
-      );
-    }
-  }, [searchQuery, employees]);
+  const query = searchQuery.toLowerCase();
+  const filteredEmployees = employees.filter(
+    (employee) =>
+      employee.name.toLowerCase().includes(query) ||
+      employee.email.toLowerCase().includes(query)
+  );
 
   const fetchEmployees = async () => {
     try {
@@ -40,6 +27,10 @@ function Employees() {
       console.error(error);
     }
   };
+
+  useEffect(() => {
+    fetchEmployees();
+  }, []);
 
   const showError = (error) => {
     alert(

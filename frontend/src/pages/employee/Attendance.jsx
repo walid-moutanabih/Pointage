@@ -7,11 +7,7 @@ function Attendance() {
   const [qrCode, setQrCode] = useState("");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
-useEffect(() => {
-  if (qrCode) {
-    handlePointage();
-  }
-}, [qrCode]);
+
   const handlePointage = async () => {
     try {
       setLoading(true);
@@ -87,6 +83,12 @@ useEffect(() => {
       setMessage("QR invalide ou expiré");
     }
   };
+
+  useEffect(() => {
+    if (qrCode) {
+      handlePointage();
+    }
+  }, [qrCode]);
 
  return (
   <div>
