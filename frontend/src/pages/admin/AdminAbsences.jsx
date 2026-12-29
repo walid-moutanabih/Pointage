@@ -64,6 +64,30 @@ function AdminAbsences() {
     }
   };
 
+  // A plain link cannot send the login token, so we download the file first
+  const openDocument = async (id) => {
+    const tab = window.open("", "_blank");
+
+    try {
+      const response = await api.get(
+        `/absences/${id}/document`,
+        { responseType: "blob" }
+      );
+
+      const url = URL.createObjectURL(response.data);
+
+      if (tab) {
+        tab.location.href = url;
+      }
+
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch (error) {
+      tab?.close();
+      console.error(error);
+      alert("Document introuvable");
+    }
+  };
+
   return (
     <div>
       <div
@@ -193,13 +217,13 @@ function AdminAbsences() {
 
                   <td style={tdStyle}>
                     {absence.justification_file ? (
-                      <a
-                        href={`http://127.0.0.1:8000/storage/${absence.justification_file}`}
-                        target="_blank"
-                        rel="noreferrer"
+                      <button
+                        onClick={() =>
+                          openDocument(absence.id)
+                        }
                       >
                         Voir
-                      </a>
+                      </button>
                     ) : (
                       "-"
                     )}
