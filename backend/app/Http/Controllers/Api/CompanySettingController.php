@@ -15,13 +15,15 @@ class CompanySettingController extends Controller
 
     public function update(Request $request)
     {
-        $setting = CompanySetting::first();
-
-        $setting->update([
-            'latitude' => $request->latitude,
-            'longitude' => $request->longitude,
-            'radius' => $request->radius,
+        $data = $request->validate([
+            'latitude' => 'required|numeric|between:-90,90',
+            'longitude' => 'required|numeric|between:-180,180',
+            'radius' => 'required|integer|min:1',
         ]);
+
+        // On a new database there is no row yet: create it the first time
+        $setting = CompanySetting::firstOrNew();
+        $setting->fill($data)->save();
 
         return response()->json([
             'message' => 'Settings updated',
