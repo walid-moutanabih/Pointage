@@ -22,7 +22,7 @@ function Login() {
 
       const user = response.data.user;
 
-      login(user);
+      login(user, response.data.token);
 
       if (user.role === "admin") {
         navigate("/admin");
@@ -31,7 +31,11 @@ function Login() {
       }
     } catch (error) {
       console.error(error);
-      alert("Invalid credentials");
+      alert(
+        error.response?.status === 401
+          ? "Invalid credentials"
+          : "Login failed, please try again"
+      );
     }
   };
 

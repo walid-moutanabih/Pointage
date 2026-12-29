@@ -32,7 +32,14 @@ function AppRoutes() {
 
         <Route path="/" element={<Login />} />
         <Route path="/login" element={<Login />} />
-        <Route path="/qr-display" element={<QrDisplay />} />
+        <Route
+          path="/qr-display"
+          element={
+            <AdminRoute>
+              <QrDisplay />
+            </AdminRoute>
+          }
+        />
         <Route
           path="/admin"
           element={
