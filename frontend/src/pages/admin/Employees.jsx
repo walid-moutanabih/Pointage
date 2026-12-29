@@ -41,6 +41,13 @@ function Employees() {
     }
   };
 
+  const showError = (error) => {
+    alert(
+      error.response?.data?.message ||
+        "Erreur lors de l'enregistrement"
+    );
+  };
+
   const createEmployee = async () => {
     try {
       await api.post("/employees", {
@@ -58,6 +65,7 @@ function Employees() {
       fetchEmployees();
     } catch (error) {
       console.error(error);
+      showError(error);
     }
   };
 
@@ -78,6 +86,7 @@ function Employees() {
       fetchEmployees();
     } catch (error) {
       console.error(error);
+      showError(error);
     }
   };
 
