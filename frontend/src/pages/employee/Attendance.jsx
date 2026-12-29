@@ -1,10 +1,8 @@
 import api from "../../services/api";
-import { useAuth } from "../../context/AuthContext";
 import { Scanner } from "@yudiel/react-qr-scanner";
 import { useState, useEffect } from "react";
 
 function Attendance() {
-  const { user } = useAuth();
   const [showScanner, setShowScanner] = useState(false);
   const [qrCode, setQrCode] = useState("");
   const [message, setMessage] = useState("");
@@ -56,7 +54,7 @@ useEffect(() => {
             const pointageResponse = await api.post(
               "/pointage",
               {
-                user_id: user.id,
+                code: qrCode,
                 latitude,
                 longitude,
               }
@@ -69,7 +67,10 @@ useEffect(() => {
             setQrCode("");
           } catch (error) {
             console.error(error);
-            setMessage("Erreur lors du pointage");
+            setMessage(
+              error.response?.data?.message ||
+                "Erreur lors du pointage"
+            );
           }
 
           setLoading(false);
