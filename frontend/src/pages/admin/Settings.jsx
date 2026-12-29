@@ -34,6 +34,9 @@ function Settings() {
     try {
       const response = await api.get("/settings");
 
+      // Empty until the zone is saved for the first time
+      if (!response.data) return;
+
       setLatitude(response.data.latitude);
       setLongitude(response.data.longitude);
       setRadius(response.data.radius);
