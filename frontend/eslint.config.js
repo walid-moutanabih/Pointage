@@ -17,5 +17,9 @@ export default defineConfig([
       globals: globals.browser,
       parserOptions: { ecmaFeatures: { jsx: true } },
     },
+    rules: {
+      // Our pages load their data from the API in an effect, which this rule forbids
+      'react-hooks/set-state-in-effect': 'off',
+    },
   },
 ])

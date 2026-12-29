@@ -9,10 +9,6 @@ function History() {
     localStorage.getItem("user")
   );
 
-  useEffect(() => {
-    fetchHistory();
-  }, []);
-
   const fetchHistory = async () => {
     try {
       const response = await api.get(
@@ -24,6 +20,10 @@ function History() {
       console.error(error);
     }
   };
+
+  useEffect(() => {
+    fetchHistory();
+  }, []);
 
   const filteredPointages =
     pointages.filter((pointage) => {

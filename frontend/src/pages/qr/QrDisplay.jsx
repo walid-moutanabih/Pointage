@@ -6,6 +6,30 @@ function QrDisplay() {
   const [qr, setQr] = useState(null);
   const [timeLeft, setTimeLeft] = useState(0);
 
+  const generateNewQr = async () => {
+    try {
+      const response = await api.post("/qr/generate");
+
+      setQr(response.data);
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
+  const loadQr = async () => {
+    try {
+      const response = await api.get("/qr/current");
+
+      if (response.data) {
+        setQr(response.data);
+      } else {
+        generateNewQr();
+      }
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
   useEffect(() => {
     loadQr();
   }, []);
@@ -25,35 +49,9 @@ function QrDisplay() {
         setTimeLeft(remaining);
       }
     }, 1000);
-    console.log("QR =", qr);
-console.log("EXPIRES =", qr?.expires_at);
 
     return () => clearInterval(timer);
   }, [qr]);
-
-  const loadQr = async () => {
-    try {
-      const response = await api.get("/qr/current");
-
-      if (response.data) {
-        setQr(response.data);
-      } else {
-        generateNewQr();
-      }
-    } catch (error) {
-      console.error(error);
-    }
-  };
-
-  const generateNewQr = async () => {
-    try {
-      const response = await api.post("/qr/generate");
-
-      setQr(response.data);
-    } catch (error) {
-      console.error(error);
-    }
-  };
 
   const formatTime = (seconds) => {
     const minutes = Math.floor(seconds / 60);
