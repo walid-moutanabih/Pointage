@@ -9,6 +9,9 @@ use Carbon\Carbon;
 use App\Models\User;
 use App\Models\Absence;
 use App\Models\Conge;
+use App\Models\CompanySetting;
+use App\Models\QrCode;
+use App\Services\GeofenceService;
 
 
 class PointageController extends Controller
@@ -156,29 +159,49 @@ class PointageController extends Controller
     );
 }
 
-    public function pointer(Request $request)
+    public function pointer(Request $request, GeofenceService $geofence)
     {
-        $lastPointage = Pointage::where(
-            'user_id',
-            $request->user_id
-        )
-        ->latest()
-        ->first();
+        $data = $request->validate([
+            'code' => 'required|string',
+            'latitude' => 'required|numeric|between:-90,90',
+            'longitude' => 'required|numeric|between:-180,180',
+        ]);
 
-        $type = 'entree';
-
-        if (
-            $lastPointage &&
-            $lastPointage->type === 'entree'
-        ) {
-            $type = 'sortie';
+        // The browser checks these too, but only the server can be trusted
+        if (!QrCode::findValid($data['code'])) {
+            return response()->json([
+                'message' => 'QR invalide ou expiré'
+            ], 400);
         }
 
+        $company = CompanySetting::first();
+
+        if (!$company) {
+            return response()->json([
+                'message' => "La zone de l'entreprise n'est pas configurée"
+            ], 400);
+        }
+
+        if (!$geofence->isInside($company, $data['latitude'], $data['longitude'])) {
+            return response()->json([
+                'message' => 'Hors zone autorisée'
+            ], 403);
+        }
+
+        // The employee comes from the login token, not from the request
+        $userId = $request->user()->id;
+
+        $lastPointage = Pointage::where('user_id', $userId)
+            ->latest()
+            ->first();
+
+        $type = $lastPointage?->type === 'entree' ? 'sortie' : 'entree';
+
         $pointage = Pointage::create([
-            'user_id' => $request->user_id,
+            'user_id' => $userId,
             'type' => $type,
-            'latitude' => $request->latitude,
-            'longitude' => $request->longitude,
+            'latitude' => $data['latitude'],
+            'longitude' => $data['longitude'],
             'pointed_at' => now()
         ]);
 

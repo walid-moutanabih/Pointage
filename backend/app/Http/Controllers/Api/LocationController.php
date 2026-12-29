@@ -4,12 +4,18 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\CompanySetting;
+use App\Services\GeofenceService;
 use Illuminate\Http\Request;
 
 class LocationController extends Controller
 {
-    public function check(Request $request)
+    public function check(Request $request, GeofenceService $geofence)
     {
+        $position = $request->validate([
+            'latitude' => 'required|numeric|between:-90,90',
+            'longitude' => 'required|numeric|between:-180,180',
+        ]);
+
         $company = CompanySetting::first();
 
         if (!$company) {
@@ -19,11 +25,10 @@ class LocationController extends Controller
             ], 400);
         }
 
-        $distance = $this->calculateDistance(
-            $request->latitude,
-            $request->longitude,
-            $company->latitude,
-            $company->longitude
+        $distance = $geofence->distanceTo(
+            $company,
+            $position['latitude'],
+            $position['longitude']
         );
 
         return response()->json([
@@ -31,31 +36,5 @@ class LocationController extends Controller
             'distance' => round($distance, 2),
             'radius' => $company->radius
         ]);
-    }
-
-    private function calculateDistance(
-        $lat1,
-        $lon1,
-        $lat2,
-        $lon2
-    ) {
-        $earthRadius = 6371000;
-
-        $dLat = deg2rad($lat2 - $lat1);
-        $dLon = deg2rad($lon2 - $lon1);
-
-        $a =
-            sin($dLat / 2) * sin($dLat / 2) +
-            cos(deg2rad($lat1)) *
-            cos(deg2rad($lat2)) *
-            sin($dLon / 2) *
-            sin($dLon / 2);
-
-        $c = 2 * atan2(
-            sqrt($a),
-            sqrt(1 - $a)
-        );
-
-        return $earthRadius * $c;
     }
 }
