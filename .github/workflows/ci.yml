@@ -127,3 +127,53 @@ jobs:
           tags: |
             ${{ vars.DOCKERHUB_USERNAME }}/pointage-frontend:latest
             ${{ vars.DOCKERHUB_USERNAME }}/pointage-frontend:${{ github.sha }}
+
+  deploy:
+    name: deploy
+    needs: docker
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: recette
+    env:
+      HUB_USER: ${{ vars.DOCKERHUB_USERNAME }}
+
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v7
+
+      - name: Create temporary settings
+        run: |
+          cp backend/.env.example backend/.env
+          sed -i "s|^APP_KEY=.*|APP_KEY=base64:$(openssl rand -base64 32)|" backend/.env
+          {
+            echo "DB_DATABASE=pointage_db"
+            echo "DB_USERNAME=pointage"
+            echo "DB_PASSWORD=$(openssl rand -hex 16)"
+            echo "DB_ROOT_PASSWORD=$(openssl rand -hex 16)"
+          } > .env
+
+      - name: Download the published images
+        run: |
+          for app in backend frontend; do
+            docker pull "$HUB_USER/pointage-$app:$GITHUB_SHA"
+            docker tag "$HUB_USER/pointage-$app:$GITHUB_SHA" "pointage-$app"
+          done
+
+      - name: Start the app
+        run: docker compose up -d --no-build
+
+      - name: Prepare the database
+        run: |
+          docker compose exec -T backend php artisan migrate --force
+          docker compose exec -T backend php artisan db:seed --class=AdminSeeder --force
+
+      - name: Check that the app works
+        run: |
+          curl -fsS --retry 15 --retry-delay 2 --retry-all-errors -o /dev/null http://localhost:5173
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8000/api/employees)" = "401"
+          curl -fsS -d "email=admin@pointage.com" -d "password=admin123" http://localhost:8000/api/login | grep -q '"token"'
+          echo "Site, security and login: OK" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Show the logs if something failed
+        if: failure()
+        run: docker compose logs --tail 100
