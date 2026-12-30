@@ -3,6 +3,8 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm ci
 COPY . .
+# Address of the API, written into the site during the build
+ARG VITE_API_URL=http://127.0.0.1:8000/api
 RUN npm run build
 
 FROM nginx:alpine
