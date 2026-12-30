@@ -1,10 +1,15 @@
+locals {
+  env    = var.environment
+  prefix = "${local.env}-pointage"
+}
+
 # ---------- Network and storage
 resource "docker_network" "main" {
-  name = "dev-pointage-net"
+  name = "${local.prefix}-net"
 }
 
 resource "docker_volume" "dbdata" {
-  name = "dev-pointage-dbdata"
+  name = "${local.prefix}-dbdata"
 }
 
 # ---------- Database and administration
@@ -19,7 +24,7 @@ resource "docker_image" "adminer" {
 }
 
 resource "docker_container" "db" {
-  name    = "dev-pointage-db"
+  name    = "${local.prefix}-db"
   image   = docker_image.mysql.image_id
   restart = "unless-stopped"
 
@@ -53,13 +58,13 @@ resource "docker_container" "db" {
 }
 
 resource "docker_container" "adminer" {
-  name    = "dev-pointage-adminer"
+  name    = "${local.prefix}-adminer"
   image   = docker_image.adminer.image_id
   restart = "unless-stopped"
 
   ports {
     internal = 8080
-    external = 8080
+    external = var.adminer_ports[local.env]
   }
 
   networks_advanced {
